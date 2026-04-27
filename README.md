@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🛒 Shopify Automation Framework (POM)
 
 ## 📋 Project Overview
@@ -233,3 +234,6 @@ This is a testing framework for educational and professional QA purposes.
 ---
 
 **Happy Testing! 🎯**
+=======
+# ShopifyAutomation
+>>>>>>> 6aaf351fc81cd3c5e4dbfd7798da9e5626fdb57c
