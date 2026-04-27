@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="Shopify Automation Test Suite" verbose="1">
+    
+    <!-- Suite-level parameters -->
+    <parameter name="browser" value="chrome"/>
+    
+    <!-- Test 1: Login Flow Tests -->
+    <test name="Shopify Login Tests">
+        <classes>
+            <class name="tests.ShopifyLoginTest">
+                <methods>
+                    <include name="testCompleteLoginFlow"/>
+                    <include name="testEmailPageElements"/>
+                    <include name="testPasswordPageElements"/>
+                    <include name="testDashboardNavigation"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+    
+    <!-- Add more tests here as needed -->
+    
+</suite>
