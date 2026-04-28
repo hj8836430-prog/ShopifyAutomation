@@ -168,7 +168,7 @@ public class ShopifyLoginTest extends BaseTest {
         storeLoginPage.navigateToStoreLogin();
         emailLoginPage = storeLoginPage.clickLoginButton();
         emailLoginPage.enterEmail(EMAIL);
-        passwordLoginPage = emailLoginPage.clickGoogleLogin();
+        passwordLoginPage = emailLoginPage.clickContinueWithEmail();
 
         Assert.assertTrue(passwordLoginPage.isPasswordLoginPageDisplayed(),
             "❌ Password Login page is not displayed");
@@ -191,7 +191,7 @@ public class ShopifyLoginTest extends BaseTest {
         storeLoginPage.navigateToStoreLogin();
         emailLoginPage = storeLoginPage.clickLoginButton();
         emailLoginPage.enterEmail(EMAIL);
-        passwordLoginPage = emailLoginPage.clickGoogleLogin();
+        passwordLoginPage = emailLoginPage.clickContinueWithEmail();
         adminDashboardPage = passwordLoginPage.loginWithPassword(PASSWORD);
         
         // Verify login
@@ -219,9 +219,9 @@ public class ShopifyLoginTest extends BaseTest {
         storeLoginPage.navigateToStoreLogin();
         emailLoginPage = storeLoginPage.clickLoginButton();
         emailLoginPage.enterEmail(EMAIL);
-        emailLoginPage.clickGoogleLogin();
+        emailLoginPage.clickContinueWithEmail();
 
-        System.out.println("\n=== DEBUG: Page state after clicking Continue with Google ===");
+        System.out.println("\n=== DEBUG: Page state after clicking Continue ===");
         System.out.println("URL = " + driver.getCurrentUrl());
         System.out.println("Title = " + driver.getTitle());
         System.out.println("Page Source (first 3000 chars) = " + driver.getPageSource().substring(0, Math.min(3000, driver.getPageSource().length())));

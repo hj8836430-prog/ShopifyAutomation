@@ -8,183 +8,137 @@ import org.openqa.selenium.support.PageFactory;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 /**
- * EmailLoginPage - Page Object for Email Entry Page
+ * EmailLoginPage - Page Object for Email Entry Page (FIXED VERSION)
  * URL: https://accounts.shopify.com/lookup
  */
 public class EmailLoginPage extends BasePage {
-    
+
     // Locators
-    @FindBy(css = "input[name='account[email]']")
-    private WebElement emailInputField;
-    
     @FindBy(css = "input[type='email']")
-    private WebElement emailInputFieldAlternate;
-    
-    @FindBy(xpath = "//input[@type='email' or @name='email']")
     private WebElement emailField;
-    
-    @FindBy(css = "button[type='submit'][name='commit']")
-    private WebElement continueWithEmailButton;
 
-    @FindBy(css = "input[name='account[email]']")
-    private WebElement emailFieldDirect;
-    
-    @FindBy(linkText = "Sign in with passkey")
-    private WebElement signInWithPasskeyLink;
+    @FindBy(name = "commit")
+    private WebElement continueButton;
 
-    // Get started link - locators removed as per requirement (New to Shopify option should not be used)
-    // @FindBy(linkText = "Get started")
-    // private WebElement getStartedLink;
-    // @FindBy(css = "a[href*='get-started'], a[href*='signup'], a[href*='register']")
-    // private WebElement getStartedLinkAlternate;
-    
-    @FindBy(css = "button[aria-label*='Apple']")
-    private WebElement appleLoginButton;
-    
-    @FindBy(css = "button[aria-label*='Facebook']")
-    private WebElement facebookLoginButton;
-    
-    @FindBy(css = "button[aria-label*='Google']")
-    private WebElement googleLoginButton;
-    
     // Constructor
     public EmailLoginPage(WebDriver driver) {
         super(driver);
         PageFactory.initElements(driver, this);
     }
-    
-    // Page Actions
-    
+
     /**
      * Enter email address in email field
-     * @param email - Email address to enter
      */
     public void enterEmail(String email) {
-        WebElement emailElement = emailField;
-        if (!isElementDisplayed(emailElement)) {
-            emailElement = emailFieldDirect;
+        WebElement emailElement = null;
+
+        // Try multiple strategies
+        try {
+            emailElement = waitForElement(By.cssSelector("input[type='email']"));
+        } catch (Exception e) {
+            try {
+                emailElement = waitForElement(By.name("account[email]"));
+            } catch (Exception ex) {
+                emailElement = waitForElement(By.id("account_email"));
+            }
         }
-        if (!isElementDisplayed(emailElement)) {
-            emailElement = emailInputFieldAlternate;
-        }
+
         enterText(emailElement, email);
         System.out.println("✅ Entered email: " + email);
+
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
     }
-    
+
     /**
-     * Click "Continue with email" button
-     * Returns PasswordLoginPage object
+     * Click Continue button with CAPTCHA detection
      */
     public PasswordLoginPage clickContinueWithEmail() {
         WebElement buttonToClick = null;
 
-        // Strategy 1: Primary submit button (Shopify's standard)
         try {
-            buttonToClick = waitForElement(By.cssSelector("button[type='submit'][name='commit']"));
-            if (buttonToClick != null && buttonToClick.isDisplayed()) {
-                System.out.println("✅ Found continue button: button[type='submit'][name='commit']");
-            }
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println("🔍 Looking for Continue button...");
+
+        // Strategy 1: By name (most reliable)
+        try {
+            buttonToClick = driver.findElement(By.name("commit"));
+            System.out.println("✅ Found button: name='commit'");
         } catch (Exception e) {
-            // Strategy 2: Try by button text
+            // Strategy 2: By type
             try {
-                buttonToClick = waitForElement(By.xpath("//button[contains(text(), 'Continue with email') or contains(text(), 'Log in')]"));
-                System.out.println("✅ Found continue button by text");
+                buttonToClick = waitForElement(By.cssSelector("button[type='submit']"));
+                System.out.println("✅ Found button: type='submit'");
             } catch (Exception ex) {
-                // Strategy 3: Fallback to generic submit
-                try {
-                    buttonToClick = waitForElement(By.cssSelector("button[type='submit']"));
-                    System.out.println("✅ Found submit button (fallback)");
-                } catch (Exception ex2) {
-                    System.out.println("⚠️ Continue button not found with standard locators");
-                }
+                // Strategy 3: By text
+                buttonToClick = waitForElement(By.xpath("//button[contains(., 'Continue')]"));
+                System.out.println("✅ Found button by text");
             }
         }
 
-        if (buttonToClick != null) {
-            clickElement(buttonToClick);
-            System.out.println("✅ Clicked Continue with email button");
-        } else {
-            throw new RuntimeException("Continue with email button not found - URL: " + driver.getCurrentUrl());
-        }
-
-        // Wait for navigation to password page
+        // Click button
+        System.out.println("🎯 Clicking Continue...");
         try {
-            System.out.println("⏳ Waiting for password page (up to 30 seconds)...");
-            wait.until(ExpectedConditions.urlContains("/login"));
-            System.out.println("✅ Navigated to password page");
+            clickElement(buttonToClick);
         } catch (Exception e) {
-            System.out.println("⚠️ URL still at: " + driver.getCurrentUrl());
-            String pageSource = driver.getPageSource();
-            if (pageSource.contains("recaptcha") || pageSource.contains("captcha")) {
-                System.out.println("⚠️ CAPTCHA detected! Manual solve may be required.");
+            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("arguments[0].click();", buttonToClick);
+        }
+        System.out.println("✅ Clicked Continue");
+
+        // Wait for navigation
+        System.out.println("⏳ Waiting for password page...");
+
+        int waited = 0;
+        while (waited < 30) {
+            try {
+                Thread.sleep(1000);
+                waited++;
+
+                // Check if password page loaded
+                if (driver.getCurrentUrl().contains("/login") ||
+                    isElementDisplayed(By.cssSelector("input[type='password']"))) {
+                    System.out.println("✅ Password page loaded!");
+                    break;
+                }
+
+                // Check for CAPTCHA
+                if (driver.getPageSource().contains("recaptcha") ||
+                    driver.getPageSource().contains("captcha")) {
+                    System.out.println("\n" + "=".repeat(60));
+                    System.out.println("❌ CAPTCHA DETECTED!");
+                    System.out.println("=".repeat(60));
+                    System.out.println("💡 USE COOKIE-BASED LOGIN:");
+                    System.out.println("   mvn test -Dtest=ShopifyLoginTest#manualCookieSave");
+                    System.out.println("=".repeat(60) + "\n");
+
+                    System.out.println("⏳ Waiting 90s for manual solve...");
+                    Thread.sleep(90000);
+                    break;
+                }
+
+            } catch (InterruptedException e) {
+                e.printStackTrace();
             }
         }
 
         return new PasswordLoginPage(driver);
     }
-    
+
     /**
-     * Complete email entry flow (enter email + click continue)
-     * @param email - Email address
-     * @return PasswordLoginPage object
+     * Complete email login flow
      */
     public PasswordLoginPage loginWithEmail(String email) {
         enterEmail(email);
         return clickContinueWithEmail();
     }
 
-    /**
-     * Click Sign in with passkey
-     */
-    public void clickSignInWithPasskey() {
-        clickElement(signInWithPasskeyLink);
-        System.out.println("✅ Clicked Sign in with passkey");
-    }
-    
-    /**
-     * Click Apple login button
-     */
-    public void clickAppleLogin() {
-        clickElement(appleLoginButton);
-        System.out.println("✅ Clicked Apple login");
-    }
-    
-    /**
-     * Click Facebook login button
-     */
-    public void clickFacebookLogin() {
-        clickElement(facebookLoginButton);
-        System.out.println("✅ Clicked Facebook login");
-    }
-    
-    /**
-     * Click Google login button
-     * Use this to login with Google account
-     * @return PasswordLoginPage object
-     */
-    public PasswordLoginPage clickGoogleLogin() {
-        clickElement(googleLoginButton);
-        System.out.println("✅ Clicked Continue with Google button");
-        System.out.println("⏳ Waiting for password page or Google login...");
-        try {
-            wait.until(ExpectedConditions.or(
-                ExpectedConditions.urlContains("/login"),
-                ExpectedConditions.urlContains("accounts.google.com")
-            ));
-            if (driver.getCurrentUrl().contains("accounts.google.com")) {
-                System.out.println("✅ Redirected to Google login");
-            } else {
-                System.out.println("✅ Navigated to password page");
-            }
-        } catch (Exception e) {
-            System.out.println("⚠️ URL: " + driver.getCurrentUrl());
-        }
-        return new PasswordLoginPage(driver);
-    }
-    
-    /**
-     * Verify Email Login page is displayed
-     */
     public boolean isEmailLoginPageDisplayed() {
         return getPageTitle().contains("Log in");
     }
